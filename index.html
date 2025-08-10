@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>WhatsApp Web — Polished Single File Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== THEME & RESET ===== */
+:root{
+  --bg: #0b1220; --panel: #071026; --muted: #9aa4b2; --accentA: #06b6d4; --accentB:#7c3aed;
+  --bubbleIn: rgba(255,255,255,0.06); --bubbleOutGradient: linear-gradient(90deg,var(--accentA),var(--accentB));
+  --glass: rgba(255,255,255,0.03);
+}
+.light {
+  --bg: #f4f7fb; --panel:#fff; --muted:#5b6b77; --bubbleIn:#eef2ff; --bubbleOutGradient: linear-gradient(90deg,#06b6d4,#7c3aed);
+  color-scheme: light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: radial-gradient(900px 360px at 10% 10%, rgba(12,34,71,0.2), transparent), linear-gradient(180deg,var(--bg),#071025 150%);
+  color: #e6eef8; min-height:100vh; padding:20px;
+  transition: background .35s ease, color .25s ease;
+}
+
+/* ===== LAYOUT ===== */
+.container{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+@media(max-width:930px){ .container{grid-template-columns:1fr} }
+
+.panel{
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:14px;padding:12px;box-shadow:0 12px 40px rgba(2,6,23,0.6);
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar .head{display:flex;align-items:center;gap:12px;padding:6px}
+.brand{
+  width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accentA),var(--accentB));
+  display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:18px;box-shadow:0 8px 24px rgba(124,58,237,0.12)
+}
+.top-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.api-input{padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:inherit;width:170px}
+.small-muted{font-size:13px;color:var(--muted)}
+.search{margin-top:10px;display:flex;gap:8px;align-items:center}
+.search input{flex:1;padding:10px;border-radius:999px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:inherit}
+.controls-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+
+.chat-list{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow:auto;padding-right:6px}
+.chat-item{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;cursor:pointer;transition:all .15s ease}
+.chat-item:hover{transform:translateY(-2px);background:rgba(255,255,255,0.02)}
+.chat-item.active{background:linear-gradient(90deg, rgba(124,58,237,0.12), rgba(6,182,212,0.06))}
+.avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--accentB),var(--accentA));display:flex;align-items:center;justify-content:center;color:white;font-weight:800}
+.item-meta{flex:1;min-width:0}
+.item-name{font-weight:700;font-size:14px}
+.item-last{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-right{font-size:12px;color:var(--muted);text-align:right}
+
+/* ===== CHAT WINDOW ===== */
+.chat-window{display:flex;flex-direction:column;height:72vh;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:12px;box-shadow:0 12px 40px rgba(2,6,23,0.6)}
+.chat-top{display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.02)}
+.chat-body{flex:1;overflow:auto;padding:20px 12px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.date-divider{align-self:center;background:rgba(255,255,255,0.04);padding:6px 12px;border-radius:999px;color:var(--muted);font-size:13px}
+
+/* bubbles */
+.bubble{max-width:72%;padding:10px 12px;border-radius:14px;box-shadow:0 8px 24px rgba(2,6,23,0.45);font-size:14px;line-height:1.35;opacity:0;transform:translateY(8px)}
+.bubble.show{opacity:1;transform:translateY(0);transition:all .26s cubic-bezier(.2,.9,.25,1)}
+.bubble.in{background:var(--bubbleIn);align-self:flex-start;border-bottom-left-radius:4px;color: #e6eef8}
+.bubble.out{background:var(--bubbleOutGradient);color:white;align-self:flex-end;border-bottom-right-radius:4px}
+.bubble .meta{display:block;font-size:11px;color:rgba(255,255,255,0.8);margin-top:8px;opacity:.95}
+.status-dot{width:12px;height:12px;border-radius:6px;display:inline-block;margin-left:8px;vertical-align:middle}
+.status-dot.sent{background:#9aa4b2}
+.status-dot.delivered{background:#60a5fa}
+.status-dot.read{background:linear-gradient(90deg,var(--accentA),var(--accentB));box-shadow:0 6px 20px rgba(7,10,38,0.45)}
+.typing{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+
+/* compose */
+.chat-compose{display:flex;gap:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.02);align-items:center}
+.compose-input{flex:1;padding:12px;border-radius:999px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:inherit}
+.send-btn{padding:10px 14px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--accentA),var(--accentB));color:white;cursor:pointer;box-shadow:0 10px 28px rgba(7,10,38,0.4)}
+.small{font-size:12px}
+
+/* top controls */
+.top-actions{display:flex;gap:8px;align-items:center;margin-left:auto}
+.badge{background:#ef4444;padding:6px 8px;border-radius:999px;font-weight:700;color:white}
+
+/* misc */
+.hint{font-size:12px;color:var(--muted);margin-top:6px;text-align:center}
+.center{display:flex;align-items:center;justify-content:center}
+.hidden{display:none}
+
+/* scrollbars */
+.chat-list::-webkit-scrollbar,.chat-body::-webkit-scrollbar{width:10px}
+.chat-list::-webkit-scrollbar-thumb,.chat-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.03);border-radius:10px}
+
+/* micro animations */
+.icon-bounce{display:inline-block;transform-origin:center;transition:transform .16s}
+.icon-bounce:active{transform:scale(.92)}
+
+/* light adjustments */
+.light body, .light .panel { color: #0b1220; }
+.light .panel { box-shadow: 0 12px 40px rgba(2,6,23,0.06) }
+
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- SIDEBAR -->
+  <div class="panel sidebar">
+    <div class="head">
+      <div class="brand">WA</div>
+      <div>
+        <div style="font-weight:800">WhatsApp — Demo</div>
+        <div class="small-muted">Single-file animated frontend</div>
+      </div>
+      <div class="top-right">
+        <button id="themeBtn" class="send-btn small icon-bounce" title="Toggle theme">🌙</button>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <input id="apiBase" class="api-input" placeholder="Backend API base (optional)" title="If you have backend, add URL like https://your-backend.com" />
+      <button id="connectBtn" class="send-btn small">Connect</button>
+    </div>
+
+    <div class="search">
+      <input id="searchInput" placeholder="Search chats..." />
+      <button id="refreshBtn" class="send-btn small">Refresh</button>
+    </div>
+
+    <div class="chat-list" id="chatList" aria-live="polite"></div>
+    <div class="hint">Demo mode: messages saved locally. Connect to a backend to persist remotely.</div>
+  </div>
+
+  <!-- CHAT WINDOW -->
+  <div class="panel chat-window">
+    <div class="chat-top">
+      <div class="avatar" id="activeAvatar">U</div>
+      <div style="flex:1">
+        <div id="activeName" style="font-weight:800;font-size:16px">Select a chat</div>
+        <div id="activeWa" class="small-muted">wa_id</div>
+      </div>
+      <div class="top-actions">
+        <div id="connStatus" class="badge">offline</div>
+      </div>
+    </div>
+
+    <div id="chatBody" class="chat-body">
+      <div class="center">
+        <div class="small-muted">No chat selected — click a chat on the left or create one.</div>
+      </div>
+    </div>
+
+    <div class="chat-compose">
+      <input id="composeInput" class="compose-input" placeholder="Type a message" />
+      <button id="sendBtn" class="send-btn">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Single-file polished WhatsApp-like demo.
+   Features:
+   - Demo mode (localStorage) with simulated bot replies
+   - Optional backend integration (set API Base, press Connect)
+   - Animated messages, typing indicator, send animation
+   - Dark/Light toggle
+*/
+
+// ---------- Utilities ----------
+const $ = id => document.getElementById(id);
+const now = () => Math.floor(Date.now()/1000);
+function fmtTime(ts){
+  if(!ts) return '';
+  const d = new Date(ts*1000);
+  return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+function escapeHtml(s){ if(!s) return ''; return s.toString().replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+// ---------- App state ----------
+let API_BASE = '';
+let socket = null;
+let isConnected = false;
+let conversations = []; // { wa_id, lastMessage, totalMessages }
+let activeWa = null;
+const STORAGE_KEY = 'wa_demo_messages_v1';
+
+// ---------- DOM refs ----------
+const chatListEl = $('chatList'), chatBodyEl = $('chatBody');
+const composeInput = $('composeInput'), sendBtn = $('sendBtn');
+const apiBaseInput = $('apiBase'), connectBtn = $('connectBtn'), refreshBtn = $('refreshBtn');
+const searchInput = $('searchInput');
+const activeNameEl = $('activeName'), activeWaEl = $('activeWa'), activeAvatarEl = $('activeAvatar');
+const connStatusEl = $('connStatus'), themeBtn = $('themeBtn');
+
+// ---------- Local storage helpers ----------
+function loadLocalData(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw) {
+    // seed demo conversations
+    const seed = {
+      "919900000001": [
+        { msg_id: 'm1', wa_id:'919900000001', from:'919900000001', to:'me', text:'Hey! Are you free for a quick call?', timestamp: now()-3600, status:'read', direction:'inbound' },
+        { msg_id: 'm2', wa_id:'919900000001', from:'me', to:'919900000001', text:'Sure — give me 10 mins', timestamp: now()-3500, status:'read', direction:'outbound' }
+      ],
+      "919900000002": [
+        { msg_id: 'm3', wa_id:'919900000002', from:'919900000002', to:'me', text:'Can you review the PR?', timestamp: now()-7200, status:'delivered', direction:'inbound' }
+      ]
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+    return seed;
+  }
+  try { return JSON.parse(raw); } catch(e) { return {}; }
+}
+function saveLocalData(data){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+// ---------- Conversation helpers ----------
+function rebuildConversations(){
+  const data = loadLocalData();
+  const waIds = Object.keys(data).sort((a,b)=>{
+    const la = data[a][data[a].length-1]?.timestamp || 0;
+    const lb = data[b][data[b].length-1]?.timestamp || 0;
+    return lb - la;
+  });
+  conversations = waIds.map(w => {
+    const msgs = data[w];
+    const last = msgs && msgs.length ? msgs[msgs.length-1] : null;
+    return { wa_id: w, lastMessage: last, totalMessages: msgs.length };
+  });
+}
+
+// ---------- Render chat list ----------
+function renderChatList(filter=''){
+  rebuildConversations();
+  chatListEl.innerHTML = '';
+  const q = (filter||'').toLowerCase();
+  conversations.forEach(c=>{
+    const lastText = c.lastMessage?.text || '';
+    if(q && !(c.wa_id.toLowerCase().includes(q) || lastText.toLowerCase().includes(q))) return;
+    const div = document.createElement('div'); div.className = 'chat-item' + (c.wa_id===activeWa ? ' active':'');
+    div.innerHTML = `
+      <div class="avatar">${shortName(c.wa_id)}</div>
+      <div class="item-meta">
+        <div class="item-name">${c.wa_id}</div>
+        <div class="item-last">${escapeHtml(lastText)}</div>
+      </div>
+      <div class="item-right">${c.lastMessage ? fmtTime(c.lastMessage.timestamp) : ''}</div>
+    `;
+    div.addEventListener('click', ()=> openChat(c.wa_id));
+    chatListEl.appendChild(div);
+  });
+  if(chatListEl.children.length===0){
+    chatListEl.innerHTML = '<div class="small-muted center">No conversations — send a message to create one.</div>';
+  }
+}
+
+// ---------- Open chat & render messages ----------
+function openChat(wa){
+  activeWa = wa;
+  activeNameEl.textContent = wa;
+  activeWaEl.textContent = wa;
+  activeAvatarEl.textContent = shortName(wa);
+  renderMessagesForActive();
+  renderChatList(searchInput.value);
+}
+function renderMessagesForActive(){
+  chatBodyEl.innerHTML = '';
+  const data = loadLocalData();
+  const msgs = data[activeWa] || [];
+  if(!msgs.length){
+    chatBodyEl.innerHTML = '<div class="center small-muted">No messages yet. Say hi 👋</div>';
+    return;
+  }
+  // group by day optionally - simple loop
+  let lastDay = null;
+  msgs.forEach(m=>{
+    const d = new Date(m.timestamp*1000).toDateString();
+    if(d !== lastDay){
+      const div = document.createElement('div'); div.className='date-divider'; div.textContent = d; chatBodyEl.appendChild(div);
+      lastDay = d;
+    }
+    const b = document.createElement('div');
+    b.className = 'bubble ' + (m.direction==='outbound' ? 'out' : 'in');
+    b.innerHTML = `<div>${escapeHtml(m.text)}</div><span class="meta">${fmtTime(m.timestamp)} <span class="status-dot ${m.status||'sent'}" title="${m.status||'sent'}"></span></span>`;
+    chatBodyEl.appendChild(b);
+    // animate in
+    requestAnimationFrame(()=> setTimeout(()=> b.classList.add('show'), 40));
+  });
+  chatBodyEl.scrollTop = chatBodyEl.scrollHeight;
+}
+
+// ---------- Sending messages (demo & backend) ----------
+function shortName(wa){ if(!wa) return 'U'; const p=wa.replace(/\D/g,''); return (p.slice(-4)||wa.slice(0,2)).toUpperCase(); }
+
+async function sendMessage(){
+  if(!activeWa) {
+    // create new conversation flow: ask for wa_id
+    const wa = prompt('Enter phone/wa_id for new chat (e.g. 919900000003):');
+    if(!wa) return;
+    activeWa = wa.trim();
+    // ensure conversation exists
+    const data = loadLocalData(); if(!data[activeWa]) data[activeWa]=[]; saveLocalData(data);
+    renderChatList(); openChat(activeWa);
+  }
+  const txt = composeInput.value.trim();
+  if(!txt) return;
+  composeInput.value = '';
+  const timestamp = now();
+  const localId = 'loc_' + timestamp + '_' + Math.random().toString(36).slice(2,8);
+  const msgObj = { msg_id: localId, wa_id: activeWa, from: 'me', to: activeWa, text: txt, timestamp, status: 'sent', direction:'outbound' };
+
+  // optimistic UI
+  const data = loadLocalData(); data[activeWa] = data[activeWa] || []; data[activeWa].push(msgObj); saveLocalData(data);
+  renderMessagesForActive(); renderChatList(searchInput.value);
+
+  // if API_BASE set, try POST to backend
+  if(API_BASE){
+    try {
+      const res = await fetch(API_BASE + '/api/conversations/' + encodeURIComponent(activeWa) + '/send', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text: txt })
+      });
+      if(res.ok){
+        const saved = await res.json();
+        // update local message status with returned timestamp/status/msg_id
+        const data2 = loadLocalData();
+        const arr = data2[activeWa] || [];
+        const idx = arr.findIndex(x => x.msg_id === localId);
+        if(idx !== -1){
+          arr[idx].msg_id = saved.msg_id || saved._id || arr[idx].msg_id;
+          arr[idx].timestamp = saved.timestamp || arr[idx].timestamp;
+          arr[idx].status = saved.status || 'sent';
+        }
+        saveLocalData(data2);
+        renderMessagesForActive(); renderChatList(searchInput.value);
+      } else {
+        console.warn('Backend send failed', res.status);
+      }
+    } catch(e){
+      console.warn('Send to backend failed', e);
+    }
+  }
+
+  // demo bot reply after a short delay (only in demo mode or for offline show)
+  if(!API_BASE){
+    showTypingIndicator();
+    setTimeout(()=> {
+      hideTypingIndicator();
+      const reply = demoAutoReply(txt);
+      const rmsg = { msg_id: 'bot_'+Date.now(), wa_id: activeWa, from: activeWa, to: 'me', text: reply, timestamp: now(), status:'delivered', direction:'inbound' };
+      const d = loadLocalData(); d[activeWa] = d[activeWa] || []; d[activeWa].push(rmsg); saveLocalData(d);
+      renderMessagesForActive(); renderChatList(searchInput.value);
+    }, 900 + Math.random()*900);
+  }
+}
+
+// typing indicator
+let typingEl = null;
+function showTypingIndicator(){
+  if(!typingEl){
+    typingEl = document.createElement('div'); typingEl.className='typing small-muted'; typingEl.innerHTML = 'typing <span style="opacity:.85">•</span><span style="opacity:.6">•</span><span style="opacity:.4">•</span>';
+  }
+  chatBodyEl.appendChild(typingEl); chatBodyEl.scrollTop = chatBodyEl.scrollHeight;
+}
+function hideTypingIndicator(){ if(typingEl && typingEl.parentElement) typingEl.parentElement.removeChild(typingEl); }
+
+// simple demo auto-reply logic (impressive but safe)
+function demoAutoReply(userText){
+  const t = userText.toLowerCase();
+  if(t.includes('hello') || t.includes('hi')) return 'Hey! Nice to hear from you — I\'m demo bot. 😊';
+  if(t.includes('price') || t.includes('cost')) return 'Pricing depends on scope — let\'s discuss details.';
+  if(t.includes('thanks') || t.includes('thank')) return 'You\'re welcome! 👍';
+  if(t.length < 8) return 'Got it.';
+  return 'Thanks — I will check and get back to you shortly.';
+}
+
+// ---------- Backend connection (optional) ----------
+async function tryLoadConversationsFromBackend(){
+  try {
+    const r = await fetch(API_BASE + '/api/conversations');
+    if(!r.ok) throw new Error('bad');
+    const arr = await r.json();
+    // If backend present, map to local data store so UI uses unified source
+    // But we won't overwrite existing local messages to avoid surprise.
+    // We'll merge last messages as conversation preview
+    const local = loadLocalData();
+    arr.forEach(conv => {
+      if(!local[conv.wa_id]) local[conv.wa_id] = []; // create empty conversation if not exist
+      // optionally, pull message previews? we'll keep it simple
+    });
+    saveLocalData(local);
+    renderChatList(searchInput.value);
+    return true;
+  } catch(e){
+    console.warn('Failed to load conversations from backend', e);
+    return false;
+  }
+}
+
+// ---------- Socket.IO (optional) ----------
+function connectSocket(base){
+  // attempt to connect to socket endpoint (same origin)
+  try {
+    if(window.io){
+      socket = io(base, { transports:['websocket'] });
+      socket.on('connect', ()=> {
+        isConnected = true; connStatusEl.textContent = 'online'; connStatusEl.style.background = 'linear-gradient(90deg,var(--accentA),var(--accentB))';
+      });
+      socket.on('disconnect', ()=> {
+        isConnected = false; connStatusEl.textContent = 'offline'; connStatusEl.style.background = '#ef4444';
+      });
+      socket.on('new_message', m => {
+        // merge incoming into local storage and refresh UI
+        const data = loadLocalData(); data[m.wa_id] = data[m.wa_id]||[]; data[m.wa_id].push(m); saveLocalData(data);
+        if(m.wa_id === activeWa) renderMessagesForActive();
+        renderChatList(searchInput.value);
+      });
+      socket.on('status_update', m => { // update message status
+        const data = loadLocalData();
+        const arr = data[m.wa_id] || [];
+        const idx = arr.findIndex(x => x.msg_id === (m.msg_id || m.meta_msg_id));
+        if(idx !== -1){ arr[idx].status = m.status; saveLocalData(data); if(m.wa_id===activeWa) renderMessagesForActive(); }
+        renderChatList(searchInput.value);
+      });
+    } else {
+      console.warn('socket.io client not available');
+    }
+  } catch(e){
+    console.warn('socket connect failed', e);
+  }
+}
+
+// ---------- UI wiring ----------
+sendBtn.addEventListener('click', sendMessage);
+composeInput.addEventListener('keydown', (e)=> { if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }});
+refreshBtn.addEventListener('click', ()=> { renderChatList(searchInput.value); if(activeWa) renderMessagesForActive(); });
+
+searchInput.addEventListener('input', ()=> renderChatList(searchInput.value));
+
+// connect button
+connectBtn.addEventListener('click', async ()=>{
+  const base = apiBaseInput.value.trim().replace(/\/$/, '');
+  if(!base){ alert('Enter backend base URL or leave empty for demo mode'); return; }
+  API_BASE = base;
+  const ok = await tryLoadConversationsFromBackend();
+  connectSocket(API_BASE);
+  if(ok){ alert('Connected to backend (conversations merged into demo UI).'); } else { alert('Could not load from backend — demo mode continues.'); }
+});
+
+// theme toggle
+let light = false;
+themeBtn.addEventListener('click', ()=> {
+  light = !light;
+  document.documentElement.classList.toggle('light', light);
+  themeBtn.textContent = light ? '🌞' : '🌙';
+});
+
+// ---------- Init ----------
+(function init(){
+  rebuildConversations();
+  renderChatList();
+  // open first conversation automatically for demo
+  if(conversations.length) openChat(conversations[0].wa_id);
+})();
+</script>
+</body>
+</html>
